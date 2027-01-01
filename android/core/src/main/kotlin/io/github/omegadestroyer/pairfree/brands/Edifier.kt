@@ -35,8 +35,13 @@ object EdifierSpec : BrandSpec(Brand.EDIFIER) {
 
     private fun product(device: Paired): EdifierModel? = EdifierModels.ALL.firstOrNull { it.name == device.model } ?: EdifierModels.fromName(device.name)
 
+    /** The model named by [name], or the one [name] ends with: a device renamed with a prefix ("彦熹NeoBuds Evo") is that model too. */
+    private fun knownModel(name: String): EdifierModel? = EdifierModels.fromName(name) ?: EdifierModels.ALL.firstOrNull { m ->
+        m.names.any { alias -> alias.isNotEmpty() && name.trim().endsWith(alias, ignoreCase = true) }
+    }
+
     override fun paired(address: String, name: String, uuids: List<String>): Paired? {
-        val known = EdifierModels.fromName(name)
+        val known = knownModel(name)
         if (known == null && !name.contains("Edifier", ignoreCase = true)) return null
         return Paired(address, name, brand, EdifierWire.SPP_UUID, known?.name)
     }
