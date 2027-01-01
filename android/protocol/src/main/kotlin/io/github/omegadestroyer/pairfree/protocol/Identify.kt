@@ -174,7 +174,7 @@ public object Identify {
         Maker.SHOKZ -> ShokzModels.fromName(name) != null
         Maker.PHILIPS -> PhilipsModels.fromName(name) != null
         Maker.UGREEN -> UgreenModels.fromName(name) != null
-        Maker.EDIFIER -> EdifierModels.fromName(name) != null
+        Maker.EDIFIER -> EdifierModels.fromName(name) != null || EdifierModels.ALL.any { m -> m.names.any { alias -> alias.isNotEmpty() && name.trim().endsWith(alias, ignoreCase = true) } }
         Maker.VIVO -> VivoModels.fromName(name) != null
         Maker.DENON -> DenonCatalog.fromName(name) != null
         Maker.SAMSUNG, Maker.BOSE -> false
