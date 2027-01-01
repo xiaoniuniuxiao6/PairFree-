@@ -195,7 +195,7 @@ public object Identify {
         }
     }
 
-    private val WORD_SPLIT = Regex("[^A-Z0-9+\u0400-\u04FF]+")
+    private val WORD_SPLIT = Regex("[^A-Z0-9+Ѐ-ӿ]+")
 
     /** The name's words, upper case: letters (Latin and Cyrillic), digits and +, split at anything else. */
     private fun words(s: String): List<String> = s.uppercase().split(WORD_SPLIT).filter { it.isNotEmpty() }
