@@ -16,14 +16,15 @@ val gtkLibraryDir = if (isLinuxHost) {
     ""
 }
 
-// The program's icon (PairFree.ico, made by tools/gen_app_icon.py) goes into the Windows EXE as a resource, compiled with the windres of the
-// toolchain Kotlin/Native downloads, so Explorer and the taskbar show PairFree's icon instead of the default one.
+// The program's icon (PairFree.ico, made by tools/gen_app_icon.py) goes into the Windows EXE as a resource, compiled with a
+// windres from the toolchain Kotlin/Native downloads (an MSYS2 one or LLVM's llvm-windres), so Explorer and the taskbar
+// show PairFree's icon instead of the default one. A machine with neither links the program without the icon.
+val windres = File(System.getProperty("user.home"), ".konan/dependencies").listFiles().orEmpty()
+    .filter { it.isDirectory }
+    .flatMap { dir -> listOf("bin/windres.exe", "bin/llvm-windres.exe").map { File(dir, it) } }
+    .firstOrNull { it.exists() }
 val iconObject = layout.buildDirectory.file("icon/PairFree_res.o")
 val compileIcon = tasks.register<Exec>("compileIcon") {
-    val windres = File(System.getProperty("user.home"), ".konan/dependencies").listFiles().orEmpty()
-        .filter { it.name.startsWith("msys2-mingw-w64") }
-        .map { File(it, "bin/windres.exe") }
-        .firstOrNull { it.exists() }
     inputs.files("PairFree.rc", "PairFree.ico")
     outputs.file(iconObject)
     onlyIf { windres != null }
@@ -39,8 +40,11 @@ kotlin {
                 entryPoint = "io.github.omegadestroyer.pairfree.app.main"
                 baseName = "PairFree"
                 // A window program: no console opens with it.
-                linkerOpts("-Wl,--subsystem,windows", "-lwinmm", "-lole32", iconObject.get().asFile.absolutePath)
-                linkTaskProvider.configure { dependsOn(compileIcon) }
+                linkerOpts("-Wl,--subsystem,windows", "-lwinmm", "-lole32")
+                if (windres != null) {
+                    linkerOpts(iconObject.get().asFile.absolutePath)
+                    linkTaskProvider.configure { dependsOn(compileIcon) }
+                }
             }
         }
     }

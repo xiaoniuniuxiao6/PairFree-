@@ -174,13 +174,28 @@ public object Identify {
         Maker.SHOKZ -> ShokzModels.fromName(name) != null
         Maker.PHILIPS -> PhilipsModels.fromName(name) != null
         Maker.UGREEN -> UgreenModels.fromName(name) != null
-        Maker.EDIFIER -> EdifierModels.fromName(name) != null || EdifierModels.ALL.any { m -> m.names.any { alias -> alias.isNotEmpty() && name.trim().endsWith(alias, ignoreCase = true) } }
+        Maker.EDIFIER -> EdifierModels.fromName(name) != null || renamedEdifier(name)
         Maker.VIVO -> VivoModels.fromName(name) != null
         Maker.DENON -> DenonCatalog.fromName(name) != null
         Maker.SAMSUNG, Maker.BOSE -> false
     }
 
-    private val WORD_SPLIT = Regex("[^A-Z0-9+\u0400-\u04FF]+")
+    /**
+     * An Edifier model named at the end of [name] after a rename prefix that holds a non-Latin character, as
+     * "彦熹NeoBuds Evo" (a renamed NeoBuds Evo) does. A Latin name that merely ends with a model's name is not
+     * one: Baseus's "Bowie WX5 Pro" ends with Edifier's "X5 Pro".
+     */
+    private fun renamedEdifier(name: String): Boolean {
+        val trimmed = name.trim()
+        return EdifierModels.ALL.any { m ->
+            m.names.any { alias ->
+                alias.isNotEmpty() && trimmed.endsWith(alias, ignoreCase = true) &&
+                    trimmed.dropLast(alias.length).any { it.code > 0x7F }
+            }
+        }
+    }
+
+    private val WORD_SPLIT = Regex("[^A-Z0-9+\\u0400-\\u04FF]+")
 
     /** The name's words, upper case: letters (Latin and Cyrillic), digits and +, split at anything else. */
     private fun words(s: String): List<String> = s.uppercase().split(WORD_SPLIT).filter { it.isNotEmpty() }
